@@ -8,6 +8,7 @@
     "./types": "./ui/types.ts",
     "./defaults": "./ui/defaults.ts",
     "./pricing": "./ui/pricing.ts",
+    "./schema": "./ui/schema/index.ts",
     "./lib/booking-calendar": "./lib/booking-calendar.ts"
   },
   "peerDependencies": {
