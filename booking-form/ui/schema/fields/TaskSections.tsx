@@ -41,7 +41,7 @@ function resolveSchemaTypes(ctx: SchemaFormCtx, typesRef?: string): SchemaTaskSe
 
 export function TaskSectionsField({ field, ctx }: FieldComponentProps) {
   const key = errorKeyFor(field);
-  const { taskSections, setTaskSections, locations, config, errors, clearError } = ctx;
+  const { taskSections, setTaskSections, locations, config, errors, clearError, isVirtualProduct, isOfficeProduct } = ctx;
   const schemaTypes = resolveSchemaTypes(ctx, field.typesRef);
   const miscThemes = ctx.resolveOptions(field.miscThemesRef || "miscThemes");
   const maxItems = field.maxItems ?? 3;
@@ -54,7 +54,12 @@ export function TaskSectionsField({ field, ctx }: FieldComponentProps) {
 
   const addSection = (type: TaskSectionType) => {
     if (taskSections.length < maxItems) {
-      setTaskSections([...taskSections, { type }]);
+      // Office products: location section defaults to Our Own Venue (custom start)
+      const defaults: Partial<import("../../types").TaskSection> =
+        (type === "location" && isOfficeProduct)
+          ? { useCustomStart: true }
+          : {};
+      setTaskSections([...taskSections, { type, ...defaults }]);
       clearError(key);
     }
   };
@@ -145,7 +150,12 @@ export function TaskSectionsField({ field, ctx }: FieldComponentProps) {
         ))}
       </div>
       {taskSections.length < maxItems && (() => {
-        const enabledTypes = schemaTypes.filter((t) => t.enabled !== false);
+        const enabledTypes = schemaTypes.filter((t) => {
+          if (t.enabled === false) return false;
+          // Virtual products have no physical location
+          if (isVirtualProduct && t.id === "location") return false;
+          return true;
+        });
         const cols = enabledTypes.length <= 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
         return (
           <div className={`grid grid-cols-1 ${cols} gap-2`}>

@@ -10,7 +10,7 @@
 //
 // Console log prefix: [SchemaForm]
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { FaCalendarAlt, FaCheck, FaLock, FaArrowDown } from "react-icons/fa";
 import type {
@@ -81,6 +81,7 @@ export default function SchemaForm({
   const [submitMessage, setSubmitMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [calendarEvents, setCalendarEvents] = useState<CalEvent[]>([]);
   const [blockedCalendarEvents, setBlockedCalendarEvents] = useState<CalEvent[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
 
   // SharedCalendar - dynamically imported to avoid a hard dep on @lozzalingo/calendar
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -131,16 +132,27 @@ export default function SchemaForm({
   const config = useMemo(() => (schema ? schemaToConfig(schema) : null), [schema]);
   const selectedProduct = products.find((p) => p.id === form.productId);
   const groupSizeNum = parseInt(form.groupSize) || 0;
+  const isVirtualProduct = !!(selectedProduct?.name?.toLowerCase().includes("virtual") || selectedProduct?.slug?.includes("virtual"));
+  const isOfficeProduct = !!(selectedProduct?.name?.toLowerCase().includes("office") || selectedProduct?.slug?.includes("office"));
 
   const resolvedEventFormat: EventFormat = schema?.eventFormat || "in-person";
   const resolvedShowPublicMeetingSpace = schema?.showPublicMeetingSpace !== false;
   const effectiveFormat: "in-person" | "virtual" =
     resolvedEventFormat === "customer-choice" ? customerFormatChoice : (resolvedEventFormat === "virtual" ? "virtual" : "in-person");
 
-  // Reset event format fields when product changes (legacy behaviour)
+  // Reset event format fields when product changes; auto-set format for virtual/office products
   useEffect(() => {
-    setCustomerFormatChoice("in-person");
-    setForm((prev) => ({ ...prev, virtualPlatform: "", venueAddress: " " }));
+    if (!selectedProduct) return;
+    const nameL = selectedProduct.name?.toLowerCase() || "";
+    const slugL = selectedProduct.slug?.toLowerCase() || "";
+    if (nameL.includes("virtual") || slugL.includes("virtual")) {
+      setCustomerFormatChoice("virtual");
+      setForm((prev) => ({ ...prev, virtualPlatform: "", venueAddress: "" }));
+    } else {
+      setCustomerFormatChoice("in-person");
+      setForm((prev) => ({ ...prev, virtualPlatform: "", venueAddress: " " }));
+    }
+    setTaskSections([]);
   }, [selectedProduct?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Travel charge from the location task section (legacy behaviour)
@@ -364,14 +376,14 @@ export default function SchemaForm({
     }
     if (currentStep < totalSteps - 1) {
       setCurrentStep(currentStep + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       console.log(`[SchemaForm] Step ${currentStep + 1} -> ${currentStep + 2} of ${totalSteps}`);
     }
   };
   const handlePrevStep = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
@@ -458,6 +470,9 @@ export default function SchemaForm({
     resolveOptions,
     renderTemplate,
     products,
+    selectedProduct,
+    isVirtualProduct,
+    isOfficeProduct,
     loadingProducts,
     locations,
     taskSections,
@@ -524,6 +539,8 @@ export default function SchemaForm({
 
   const renderWidget = (widget: SchemaWidget, wi: number) => {
     if (widget.type === "included-list") {
+      // Only show once a product is selected so pricing is accurate
+      if (!form.productId) return null;
       const items = (resolveOptions(widget.optionsRef) as unknown as string[]) || [];
       return (
         <div key={`widget-${wi}`} className="p-5 bg-surface rounded-xl border border-border">
@@ -660,7 +677,7 @@ export default function SchemaForm({
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <SchemaTheme theme={schema.theme}>
-      <div className="space-y-6" data-form="booking" data-layout={isMultiStep ? "multi-step" : "single-page"} data-schema-form="1">
+      <div ref={formRef} className="space-y-6" data-form="booking" data-layout={isMultiStep ? "multi-step" : "single-page"} data-schema-form="1">
         {!isMultiStep && introChrome}
 
         {/* Multi-step progress bar */}
@@ -693,7 +710,7 @@ export default function SchemaForm({
                   {backLabel}
                 </button>
               )}
-              <button type="button" name="schema_step_next" onClick={handleNextStep} className="flex-1 bg-cta text-white font-bold py-3 px-4 rounded-lg hover:bg-cta-dark transition text-center" data-action="booking_step_next">
+              <button type="button" name="schema_step_next" onClick={handleNextStep} className="flex-1 bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition text-center" data-action="booking_step_next">
                 {nextLabel}
               </button>
             </div>

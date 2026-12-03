@@ -44,6 +44,11 @@ export type SchemaFormCtx = {
   renderTemplate: (tpl: string, extraVars?: Record<string, string | number>) => string;
 
   products: NormalizedProduct[];
+  selectedProduct: NormalizedProduct | undefined;
+  /** True when the selected product is a virtual event (name/slug contains "virtual") */
+  isVirtualProduct: boolean;
+  /** True when the selected product is an office hunt (name/slug contains "office") */
+  isOfficeProduct: boolean;
   loadingProducts: boolean;
   locations: NormalizedLocation[];
 
