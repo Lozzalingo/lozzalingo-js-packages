@@ -10,8 +10,9 @@ import type { FieldComponentProps } from "./common";
 import { errorKeyFor } from "./common";
 
 const DEFAULT_TIMES = [
-  "09:00", "10:00", "11:00", "12:00", "13:00",
-  "14:00", "15:00", "16:00", "17:00", "18:00", "19:00",
+  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+  "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00",
 ];
 
 function computeEnd(start: string, durationMins: number): string {
@@ -75,8 +76,8 @@ export function CalendarSlotsField({ field, ctx }: FieldComponentProps) {
         <SharedCalendar
           events={calEvents}
           fetchAvailability={false}
-          availabilityDuration={durMins}
-          durationMinutes={durMins}
+          availabilityDuration={0}
+          durationMinutes={0}
           apiBaseUrl={calendarApiBaseUrl || ""}
           onSlotClick={(date: string) => { handleDateSelect(date); }}
           onSelectTimeSlot={() => {}}
